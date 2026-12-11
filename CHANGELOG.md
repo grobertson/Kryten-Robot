@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Keep the scoped Console live roster authoritative when CyTube sends a valid
+  `setUserRank` for a newly seen user, preventing otherwise-healthy sessions
+  from degrading permanently to rank-unavailable after a missed join delta.
+### Added
+
+- Freeze version-1 Console `console.live_user` and `console.send_pm` request,
+  reply, and error fixtures on the existing `kryten.robot.command` subject.
+- Handle scoped `console.live_user` requests from a fresh, connection-local
+  CyTube roster. Startup, disconnect, reconnect, or an incomplete roster
+  update fails closed with `unavailable`; joins, leaves, and rank changes are
+  reflected in canonical online/offline results.
+- Add `console.send_pm` request/reply dispatch confirmation. `sent` now means
+  the Robot's CyTube socket emit completed, while unavailable/failed emits do
+  not confirm delivery or receipt. Legacy publication-only `send_pm` behavior
+  is unchanged.
+
+### Security
+
+- Redact scoped private-message content from Robot sender and Socket.IO
+  diagnostics; PM responses never echo the message.
+
 ## [1.12.6] - 2026-10-03
 
 ### Fixed

@@ -187,7 +187,9 @@ class CommandSubscriber:
             self._logger.error(f"Invalid JSON in command on {subject}: {e}")
         except Exception as e:
             self._commands_failed += 1
-            self._logger.error(f"Error handling command on {subject}: {e}", exc_info=True)
+            self._logger.error(
+                f"Error handling command on {subject}: {e}", exc_info=True
+            )
 
     async def _route_command(self, action: str, params: dict[str, Any]) -> bool:
         """Route command to appropriate sender method.
@@ -283,7 +285,11 @@ class CommandSubscriber:
                 return await self._sender.assign_leader(**params)
             elif action == "mute" or action == "mute_user":
                 return await self._sender.mute_user(**params)
-            elif action == "smute" or action == "shadow_mute" or action == "shadow_mute_user":
+            elif (
+                action == "smute"
+                or action == "shadow_mute"
+                or action == "shadow_mute_user"
+            ):
                 return await self._sender.shadow_mute_user(**params)
             elif action == "unmute" or action == "unmute_user":
                 return await self._sender.unmute_user(**params)
@@ -305,6 +311,8 @@ class CommandSubscriber:
                 return await self._sender.update_emote(**params)
             elif action == "removeEmote" or action == "remove_emote":
                 return await self._sender.remove_emote(**params)
+            elif action == "setEmotes" or action == "set_emotes":
+                return await self._sender.set_emotes(**params)
             elif action == "addFilter" or action == "add_filter":
                 return await self._sender.add_filter(**params)
             elif action == "updateFilter" or action == "update_filter":

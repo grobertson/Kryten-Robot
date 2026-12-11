@@ -140,7 +140,9 @@ class NatsClient:
                 servers=self.config.servers,
                 connect_timeout=self.config.connect_timeout,
                 max_reconnect_attempts=(
-                    self.config.max_reconnect_attempts if self.config.allow_reconnect else 0
+                    self.config.max_reconnect_attempts
+                    if self.config.allow_reconnect
+                    else 0
                 ),
                 reconnect_time_wait=self.config.reconnect_time_wait,
                 allow_reconnect=self.config.allow_reconnect,
@@ -174,7 +176,8 @@ class NatsClient:
 
         except Exception as e:
             self.logger.error(
-                "Failed to connect to NATS", extra={"servers": self.config.servers, "error": str(e)}
+                "Failed to connect to NATS",
+                extra={"servers": self.config.servers, "error": str(e)},
             )
             await self._cleanup()
             raise ConnectionError(f"Failed to connect to NATS: {e}") from e
@@ -254,7 +257,8 @@ class NatsClient:
             self._bytes_sent += len(data)
 
             self.logger.debug(
-                "Published message to NATS", extra={"subject": subject, "size": len(data)}
+                "Published message to NATS",
+                extra={"subject": subject, "size": len(data)},
             )
 
         except Exception as e:
@@ -308,7 +312,8 @@ class NatsClient:
         except Exception as e:
             self._errors += 1
             self.logger.error(
-                "Failed to subscribe to subject", extra={"subject": subject, "error": str(e)}
+                "Failed to subscribe to subject",
+                extra={"subject": subject, "error": str(e)},
             )
             raise
 
@@ -360,7 +365,8 @@ class NatsClient:
         except Exception as e:
             self._errors += 1
             self.logger.error(
-                "Failed to subscribe to subject", extra={"subject": subject, "error": str(e)}
+                "Failed to subscribe to subject",
+                extra={"subject": subject, "error": str(e)},
             )
             raise
 
@@ -404,7 +410,9 @@ class NatsClient:
 
         self._connected_since = time.time()
 
-        self.logger.info(f"Reconnected to NATS server (reconnect #{self._reconnect_count})")
+        self.logger.info(
+            f"Reconnected to NATS server (reconnect #{self._reconnect_count})"
+        )
         self._connected = True
 
     async def _closed_callback(self) -> None:

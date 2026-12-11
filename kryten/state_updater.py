@@ -88,7 +88,9 @@ class StateUpdater:
             raise RuntimeError("NATS client internal connection is None")
 
         try:
-            self._logger.info(f"Starting state updater for {self._domain}/{self._channel}")
+            self._logger.info(
+                f"Starting state updater for {self._domain}/{self._channel}"
+            )
 
             # Subscribe to playlist events
             subject = build_subject(self._domain, self._channel, "playlist")
@@ -160,7 +162,9 @@ class StateUpdater:
             self._logger.debug(f"Subscribed to {subject}")
 
             subject = build_subject(self._domain, self._channel, "setPermissions")
-            sub = await self._nats._nc.subscribe(subject, cb=self._handle_set_permissions)
+            sub = await self._nats._nc.subscribe(
+                subject, cb=self._handle_set_permissions
+            )
             self._subscriptions.append(sub)
             self._logger.debug(f"Subscribed to {subject}")
 
@@ -281,7 +285,9 @@ class StateUpdater:
             if from_uid is not None and after is not None:
                 await self._state.move_playlist_item(from_uid, after)
             else:
-                self._logger.warning(f"DEBUG: Missing from/after in moveVideo: {payload}")
+                self._logger.warning(
+                    f"DEBUG: Missing from/after in moveVideo: {payload}"
+                )
 
         except Exception as e:
             self._logger.error(f"Error handling moveVideo event: {e}", exc_info=True)
@@ -428,4 +434,6 @@ class StateUpdater:
             self._state.set_channel_permissions(payload)
 
         except Exception as e:
-            self._logger.error(f"Error handling setPermissions event: {e}", exc_info=True)
+            self._logger.error(
+                f"Error handling setPermissions event: {e}", exc_info=True
+            )

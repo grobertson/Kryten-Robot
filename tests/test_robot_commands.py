@@ -20,7 +20,9 @@ async def test_robot_command_handlers():
     msg.reply = "reply.subject"
 
     # 1. Test "say" command
-    msg.data = json.dumps({"command": "say", "args": {"message": "Hello World"}}).encode()
+    msg.data = json.dumps(
+        {"command": "say", "args": {"message": "Hello World"}}
+    ).encode()
 
     await handler._handle_command(msg)
 
@@ -28,7 +30,9 @@ async def test_robot_command_handlers():
     nats.publish.assert_called()  # Should send response
 
     # 2. Test "pm" command
-    msg.data = json.dumps({"command": "pm", "args": {"to": "user1", "msg": "secret"}}).encode()
+    msg.data = json.dumps(
+        {"command": "pm", "args": {"to": "user1", "msg": "secret"}}
+    ).encode()
 
     await handler._handle_command(msg)
 
@@ -60,7 +64,9 @@ async def test_robot_command_handler_subscription():
     await handler.start()
 
     # Check subscription subject
-    nats.subscribe_request_reply.assert_called_with("kryten.robot.command", handler._handle_command)
+    nats.subscribe_request_reply.assert_called_with(
+        "kryten.robot.command", handler._handle_command
+    )
 
 
 @pytest.mark.asyncio
@@ -79,11 +85,19 @@ async def test_handle_unban_by_name_resolves_id_from_banlist():
         "event_name": "banlist",
         "payload": [
             {"id": 7, "ip": "*", "name": "troll", "reason": "spam", "bannedby": "mod"},
-            {"id": 9, "ip": "1.2.3.4", "name": "OtherGuy", "reason": "", "bannedby": "mod"},
+            {
+                "id": 9,
+                "ip": "1.2.3.4",
+                "name": "OtherGuy",
+                "reason": "",
+                "bannedby": "mod",
+            },
         ],
     }
 
-    with patch.object(handler, "_await_cytube_event", AsyncMock(return_value=banlist_event)):
+    with patch.object(
+        handler, "_await_cytube_event", AsyncMock(return_value=banlist_event)
+    ):
         result = await handler._handle_unban({"username": "Troll"})
 
     assert result == {"success": True, "removed": 1}
@@ -102,7 +116,9 @@ async def test_handle_unban_no_active_ban():
 
     banlist_event = {"event_name": "banlist", "payload": []}
 
-    with patch.object(handler, "_await_cytube_event", AsyncMock(return_value=banlist_event)):
+    with patch.object(
+        handler, "_await_cytube_event", AsyncMock(return_value=banlist_event)
+    ):
         result = await handler._handle_unban({"username": "ghost"})
 
     assert result["success"] is False

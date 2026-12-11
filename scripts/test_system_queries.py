@@ -132,7 +132,9 @@ async def test_system_config(nc: NATS):
     print("\nNATS:")
     print(f"  Servers:  {', '.join(nats_config.get('servers', []))}")
     print(f"  User:     {nats_config.get('user')}")
-    print(f"  Password: {nats_config.get('password')} (should be None or ***REDACTED***)")
+    print(
+        f"  Password: {nats_config.get('password')} (should be None or ***REDACTED***)"
+    )
 
     # Check other sections
     health = data.get("health", {})

@@ -168,7 +168,9 @@ def build_subject(domain: str, channel: str, event_name: str) -> str:
 
     # Final validation
     if len(subject) > 255:
-        raise ValueError(f"Subject exceeds NATS limit of 255 characters: {len(subject)}")
+        raise ValueError(
+            f"Subject exceeds NATS limit of 255 characters: {len(subject)}"
+        )
 
     return subject
 
@@ -259,7 +261,8 @@ def parse_subject(subject: str) -> dict[str, str]:
     # Check prefix first
     if not subject.startswith(SUBJECT_PREFIX + "."):
         raise ValueError(
-            f"Invalid subject prefix: expected '{SUBJECT_PREFIX}.', " f"got '{subject[:20]}...'"
+            f"Invalid subject prefix: expected '{SUBJECT_PREFIX}.', "
+            f"got '{subject[:20]}...'"
         )
 
     # Remove prefix to get remaining components

@@ -172,6 +172,11 @@ class CytubeConnector:
             self.logger.warning("Already connected, ignoring connect() call")
             return
 
+        # Every connection attempt gets a new, initially incomplete roster.
+        # Consumers must require a fresh full userlist before answering from
+        # live channel state.
+        self._fire_callbacks("_connection_stale", {"reason": "connecting"})
+
         self.logger.info(
             "Connecting to CyTube",
             extra={"domain": self.config.domain, "channel": self.config.channel},
@@ -279,6 +284,7 @@ class CytubeConnector:
 
         Internal method for closing socket and resetting connection state.
         """
+        self._fire_callbacks("_connection_stale", {"reason": "disconnected"})
         self._connected = False
         self._connected_since = None
 
@@ -716,10 +722,12 @@ class CytubeConnector:
                 except SocketIOConnectionClosed as e:
                     # Socket has been closed by server or network issue
                     self.logger.warning(
-                        f"Socket connection closed: {e}", extra={"was_connected": self._connected}
+                        f"Socket connection closed: {e}",
+                        extra={"was_connected": self._connected},
                     )
                     # Mark as disconnected so reconnection logic can kick in
                     self._connected = False
+                    self._fire_callbacks("_connection_stale", {"reason": "connection lost"})
                     # Fire a synthetic disconnect event for listeners
                     self._fire_callbacks("_connection_lost", {"reason": str(e)})
                     break
@@ -732,6 +740,7 @@ class CytubeConnector:
                             extra={"last_event": e},
                         )
                         self._connected = False
+                        self._fire_callbacks("_connection_stale", {"reason": "socket error"})
                         self._fire_callbacks(
                             "_connection_lost", {"reason": str(self._socket.error)}
                         )

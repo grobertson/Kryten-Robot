@@ -48,6 +48,7 @@ from . import (
 from .application_state import ApplicationState
 from .audit_logger import create_audit_logger
 from .errors import ConnectionError as KrytenConnectionError
+from .live_user_roster import LiveUserRoster
 
 # Module logger (configured after logging setup)
 logger: logging.Logger | None = None
@@ -227,7 +228,9 @@ async def main(config_path: str) -> int:
                 app_state.nats_client = nats_client
                 logger.info("Successfully connected to NATS")
                 audit_logger.log_connection_event(
-                    "connect", "NATS", details={"servers": ",".join(config.nats.servers)}
+                    "connect",
+                    "NATS",
+                    details={"servers": ",".join(config.nats.servers)},
                 )
             except Exception as e:
                 # AC-003: NATS connection failure exits with code 1
@@ -237,7 +240,10 @@ async def main(config_path: str) -> int:
 
             # Start lifecycle event publisher
             lifecycle = LifecycleEventPublisher(
-                service_name="robot", nats_client=nats_client, logger=logger, version=__version__
+                service_name="robot",
+                nats_client=nats_client,
+                logger=logger,
+                version=__version__,
             )
             await lifecycle.start()
 
@@ -309,6 +315,23 @@ async def main(config_path: str) -> int:
         logger.info(f"Connecting to CyTube: {config.cytube.domain}/{config.cytube.channel}")
         connector = CytubeConnector(config.cytube, logger)
         app_state.connector = connector
+        live_user_roster = LiveUserRoster()
+
+        def handle_live_user_roster_event(event_name: str, payload: Any) -> None:
+            """Keep Console authorization state independent from persisted KV."""
+            if event_name == "_connection_stale":
+                live_user_roster.invalidate()
+                return
+            live_user_roster.apply_event(event_name, payload)
+
+        for event in [
+            "_connection_stale",
+            "userlist",
+            "addUser",
+            "userLeave",
+            "setUserRank",
+        ]:
+            connector.on_event(event, handle_live_user_roster_event)
 
         # Register state callbacks BEFORE connecting
         # so initial state events from _request_initial_state() are captured
@@ -391,7 +414,10 @@ async def main(config_path: str) -> int:
                             )
                             await state_manager.set_motd(motd)
                     except Exception as e:
-                        logger.error(f"Error handling state event {event_name}: {e}", exc_info=True)
+                        logger.error(
+                            f"Error handling state event {event_name}: {e}",
+                            exc_info=True,
+                        )
 
                 # Schedule the async task
                 asyncio.create_task(update_state())
@@ -461,7 +487,13 @@ async def main(config_path: str) -> int:
 
         # Register watchdog feeder for common periodic events
         # Media events happen regularly as videos play
-        for event in ["changeMedia", "mediaUpdate", "setCurrent", "chatMsg", "usercount"]:
+        for event in [
+            "changeMedia",
+            "mediaUpdate",
+            "setCurrent",
+            "chatMsg",
+            "usercount",
+        ]:
             connector.on_event(event, pet_watchdog)
 
         try:
@@ -470,7 +502,10 @@ async def main(config_path: str) -> int:
             audit_logger.log_connection_event(
                 "connect",
                 "CyTube",
-                details={"domain": config.cytube.domain, "channel": config.cytube.channel},
+                details={
+                    "domain": config.cytube.domain,
+                    "channel": config.cytube.channel,
+                },
             )
 
             # Publish CyTube connection event
@@ -484,7 +519,10 @@ async def main(config_path: str) -> int:
             audit_logger.log_connection_event(
                 "error",
                 "CyTube",
-                details={"domain": config.cytube.domain, "channel": config.cytube.channel},
+                details={
+                    "domain": config.cytube.domain,
+                    "channel": config.cytube.channel,
+                },
                 error=str(e),
             )
             # Cleanup
@@ -532,7 +570,10 @@ async def main(config_path: str) -> int:
             audit_logger.log_connection_event(
                 "disconnect",
                 "CyTube",
-                details={"domain": config.cytube.domain, "channel": config.cytube.channel},
+                details={
+                    "domain": config.cytube.domain,
+                    "channel": config.cytube.channel,
+                },
                 error=reason,
             )
 
@@ -607,7 +648,10 @@ async def main(config_path: str) -> int:
                     audit_logger.log_connection_event(
                         "error",
                         "CyTube",
-                        details={"domain": config.cytube.domain, "channel": config.cytube.channel},
+                        details={
+                            "domain": config.cytube.domain,
+                            "channel": config.cytube.channel,
+                        },
                         error=f"Reconnect attempt {attempt + 1} failed: {e}",
                     )
                     # Clean up again before next attempt
@@ -677,7 +721,10 @@ async def main(config_path: str) -> int:
             audit_logger.log_connection_event(
                 "timeout",
                 "CyTube",
-                details={"domain": config.cytube.domain, "channel": config.cytube.channel},
+                details={
+                    "domain": config.cytube.domain,
+                    "channel": config.cytube.channel,
+                },
                 error="Watchdog timeout - no events received",
             )
 
@@ -828,6 +875,7 @@ async def main(config_path: str) -> int:
                 publisher=publisher,
                 cmd_subscriber=cmd_subscriber,
                 sender=sender,
+                live_user_roster=live_user_roster,
             )
             await robot_cmd_handler.start()
             logger.info("Robot command handler started (kryten.robot.command)")
@@ -1137,7 +1185,10 @@ Exit Codes:
         config_path = Path(args.config)
     else:
         # Try default locations in order
-        default_paths = [Path("/etc/kryten/kryten-robot/config.json"), Path("config.json")]
+        default_paths = [
+            Path("/etc/kryten/kryten-robot/config.json"),
+            Path("config.json"),
+        ]
 
         config_path = None
         for path in default_paths:

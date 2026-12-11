@@ -122,7 +122,9 @@ class StateQueryHandler:
             self._logger.info(f"State query handler listening on: {subject}")
 
         except Exception as e:
-            self._logger.error(f"Failed to subscribe to command subject: {e}", exc_info=True)
+            self._logger.error(
+                f"Failed to subscribe to command subject: {e}", exc_info=True
+            )
             self._running = False
             raise
 
@@ -201,7 +203,12 @@ class StateQueryHandler:
             result = await handler(request)
 
             # Build success response
-            response = {"service": "robot", "command": command, "success": True, "data": result}
+            response = {
+                "service": "robot",
+                "command": command,
+                "success": True,
+                "data": result,
+            }
 
             # Send response
             if msg.reply:
@@ -365,7 +372,9 @@ class StateQueryHandler:
                 "rate_1min": pub_stats.get("rate_1min", 0.0),
                 "rate_5min": pub_stats.get("rate_5min", 0.0),
                 "last_event_time": (
-                    datetime.fromtimestamp(last_time, tz=UTC).isoformat() if last_time else None
+                    datetime.fromtimestamp(last_time, tz=UTC).isoformat()
+                    if last_time
+                    else None
                 ),
                 "last_event_type": last_type,
             }
@@ -383,7 +392,9 @@ class StateQueryHandler:
                 "rate_1min": cmd_stats.get("rate_1min", 0.0),
                 "rate_5min": cmd_stats.get("rate_5min", 0.0),
                 "last_command_time": (
-                    datetime.fromtimestamp(last_time, tz=UTC).isoformat() if last_time else None
+                    datetime.fromtimestamp(last_time, tz=UTC).isoformat()
+                    if last_time
+                    else None
                 ),
                 "last_command_type": last_type,
             }
@@ -417,7 +428,9 @@ class StateQueryHandler:
                     else None
                 ),
                 "last_event_time": (
-                    datetime.fromtimestamp(last_event, tz=UTC).isoformat() if last_event else None
+                    datetime.fromtimestamp(last_event, tz=UTC).isoformat()
+                    if last_event
+                    else None
                 ),
                 "reconnect_count": connector.reconnect_count,
             }
@@ -524,7 +537,11 @@ class StateQueryHandler:
         # Sort by name for consistent ordering
         service_list.sort(key=lambda s: s["name"])
 
-        return {"services": service_list, "count": len(service_list), "active_count": active_count}
+        return {
+            "services": service_list,
+            "count": len(service_list),
+            "active_count": active_count,
+        }
 
     async def _handle_system_config(self, request: dict) -> dict:
         """Get current effective configuration.

@@ -105,7 +105,8 @@ class ConnectionWatchdog:
             self._task = None
 
         self.logger.info(
-            f"Connection watchdog stopped " f"(timeouts triggered: {self._timeouts_triggered})"
+            f"Connection watchdog stopped "
+            f"(timeouts triggered: {self._timeouts_triggered})"
         )
 
     def pet(self) -> None:
@@ -187,7 +188,9 @@ class ConnectionWatchdog:
                     try:
                         await self.on_timeout()
                     except Exception as e:
-                        self.logger.error(f"Error in watchdog timeout handler: {e}", exc_info=True)
+                        self.logger.error(
+                            f"Error in watchdog timeout handler: {e}", exc_info=True
+                        )
 
                     # Reset timer after callback
                     self._last_event = datetime.now()

@@ -69,7 +69,9 @@ class LifecycleEventPublisher:
         self._version = version
         self._running = False
         self._subscription: Subscription | None = None
-        self._restart_callback: Callable[[dict[str, Any]], Awaitable[None]] | None = None
+        self._restart_callback: Callable[[dict[str, Any]], Awaitable[None]] | None = (
+            None
+        )
 
         # Service metadata
         self._hostname = socket.gethostname()
@@ -101,7 +103,9 @@ class LifecycleEventPublisher:
             )
             self._logger.info("Subscribed to groupwide restart notices")
         except Exception as e:
-            self._logger.error(f"Failed to subscribe to restart notices: {e}", exc_info=True)
+            self._logger.error(
+                f"Failed to subscribe to restart notices: {e}", exc_info=True
+            )
 
     async def stop(self) -> None:
         """Stop lifecycle event publisher."""
@@ -117,7 +121,9 @@ class LifecycleEventPublisher:
         self._subscription = None
         self._running = False
 
-    def on_restart_notice(self, callback: Callable[[dict[str, Any]], Awaitable[None]]) -> None:
+    def on_restart_notice(
+        self, callback: Callable[[dict[str, Any]], Awaitable[None]]
+    ) -> None:
         """Register callback for groupwide restart notices.
 
         Args:
@@ -184,7 +190,9 @@ class LifecycleEventPublisher:
         except Exception as e:
             self._logger.error(f"Failed to publish startup event: {e}", exc_info=True)
 
-    async def publish_shutdown(self, reason: str = "Normal shutdown", **extra_data) -> None:
+    async def publish_shutdown(
+        self, reason: str = "Normal shutdown", **extra_data
+    ) -> None:
         """Publish service shutdown event.
 
         Args:
@@ -243,10 +251,16 @@ class LifecycleEventPublisher:
             await self._nats.publish(subject, data_bytes)
             self._logger.warning(f"Published disconnected event to {subject}")
         except Exception as e:
-            self._logger.error(f"Failed to publish disconnected event: {e}", exc_info=True)
+            self._logger.error(
+                f"Failed to publish disconnected event: {e}", exc_info=True
+            )
 
     async def publish_group_restart(
-        self, reason: str, delay_seconds: int = 5, initiator: str | None = None, **extra_data
+        self,
+        reason: str,
+        delay_seconds: int = 5,
+        initiator: str | None = None,
+        **extra_data,
     ) -> None:
         """Publish groupwide restart notice to all Kryten services.
 
@@ -269,7 +283,8 @@ class LifecycleEventPublisher:
             data_bytes = json.dumps(payload).encode("utf-8")
             await self._nats.publish(subject, data_bytes)
             self._logger.warning(
-                f"Published groupwide restart notice: {reason} " f"(delay: {delay_seconds}s)"
+                f"Published groupwide restart notice: {reason} "
+                f"(delay: {delay_seconds}s)"
             )
         except Exception as e:
             self._logger.error(f"Failed to publish restart notice: {e}", exc_info=True)

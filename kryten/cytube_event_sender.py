@@ -85,18 +85,21 @@ class CytubeEventSender:
             >>> await sender.send_pm("alice", "Secret message")
         """
         if not self._connector.is_connected:
-            self._logger.error("Cannot send PM: not connected")
+            self._logger.warning("Cannot send PM: not connected")
             return False
 
         try:
             payload = {"to": to, "msg": message}
 
-            self._logger.debug(f"Sending PM to {to}: {message}")
+            self._logger.debug("Dispatching private message to CyTube")
             await self._connector._socket.emit("pm", payload)
             return True
 
-        except Exception as e:
-            self._logger.error(f"Failed to send PM: {e}", exc_info=True)
+        except Exception as exc:
+            self._logger.error(
+                "Failed to dispatch CyTube private message (%s)",
+                type(exc).__name__,
+            )
             return False
 
     # ========================================================================
@@ -560,7 +563,9 @@ class CytubeEventSender:
             # Audit log admin operation
             if self._audit_logger:
                 self._audit_logger.log_admin_operation(
-                    operation="ban", target=username, details={"reason": reason} if reason else {}
+                    operation="ban",
+                    target=username,
+                    details={"reason": reason} if reason else {},
                 )
 
             return True
@@ -949,7 +954,8 @@ class CytubeEventSender:
             # Audit log admin operation
             if self._audit_logger:
                 self._audit_logger.log_admin_operation(
-                    operation="setPermissions", details={"permission_count": len(permissions)}
+                    operation="setPermissions",
+                    details={"permission_count": len(permissions)},
                 )
 
             return True
@@ -1019,6 +1025,42 @@ class CytubeEventSender:
 
         except Exception as e:
             self._logger.error(f"Failed to remove emote: {e}", exc_info=True)
+            return False
+
+    async def set_emotes(self, emotes: list[dict[str, str]]) -> bool:
+        """
+        Replace the entire channel emote list in a single request.
+        Requires rank 3+ (admin).
+
+        Unlike calling ``update_emote`` in a loop (one socket round-trip per
+        emote), this sends the whole list in one ``setEmotes`` emit — safe for
+        bulk restore/import without flooding the CyTube connection.
+
+        Args:
+            emotes: List of {"name": ..., "image": ...} dicts. Names must
+                include the leading '#'.
+
+        Returns:
+            True if successful, False otherwise
+        """
+        if not self._connector.is_connected:
+            self._logger.error("Cannot set emotes: not connected")
+            return False
+
+        try:
+            self._logger.debug("Setting %d emotes in one request", len(emotes))
+            await self._connector._socket.emit("importEmotes", emotes)
+
+            # Audit log admin operation
+            if self._audit_logger:
+                self._audit_logger.log_admin_operation(
+                    operation="importEmotes", details={"emote_count": len(emotes)}
+                )
+
+            return True
+
+        except Exception as e:
+            self._logger.error(f"Failed to set emotes: {e}", exc_info=True)
             return False
 
     async def add_filter(
@@ -1182,14 +1224,20 @@ class CytubeEventSender:
             return False
 
         try:
-            payload = {"title": title, "opts": options, "obscured": obscured, "timeout": timeout}
+            payload = {
+                "title": title,
+                "opts": options,
+                "obscured": obscured,
+                "timeout": timeout,
+            }
             self._logger.debug(f"Creating poll: {title} with {len(options)} options")
             await self._connector._socket.emit("newPoll", payload)
 
             # Audit log admin operation
             if self._audit_logger:
                 self._audit_logger.log_admin_operation(
-                    operation="newPoll", details={"title": title, "options": len(options)}
+                    operation="newPoll",
+                    details={"title": title, "options": len(options)},
                 )
 
             return True

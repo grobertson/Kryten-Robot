@@ -46,7 +46,9 @@ async def test_shutdown():
             print(f"   Delay:         {result['delay_seconds']} seconds")
             print(f"   Shutdown time: {result['shutdown_time']}")
             print(f"   Reason:        {result['reason']}")
-            print(f"\n⚠️  Kryten-Robot WILL shut down in {result['delay_seconds']} seconds!")
+            print(
+                f"\n⚠️  Kryten-Robot WILL shut down in {result['delay_seconds']} seconds!"
+            )
             print(f"   Expected shutdown: ~{datetime.now().strftime('%H:%M:%S')} + 10s")
         else:
             print("\n❌ Shutdown command REJECTED:")

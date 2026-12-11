@@ -11,10 +11,25 @@ import json
 import logging
 import time
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
+from nats.aio.msg import Msg
 from nats.aio.subscription import Subscription
+from pydantic import ValidationError
 
+from .console_contract import (
+    ROBOT_CONSOLE_COMMAND_SUBJECT,
+    ConsoleLiveUserOffline,
+    ConsoleLiveUserOnline,
+    ConsoleLiveUserReply,
+    ConsoleLiveUserRequest,
+    ConsoleLiveUserUnavailable,
+    ConsolePmSent,
+    ConsoleRobotErrorReply,
+    ConsoleSendPmReply,
+    ConsoleSendPmRequest,
+)
+from .live_user_roster import LiveUserRoster
 from .nats_client import NatsClient
 from .subject_builder import build_subject
 
@@ -32,6 +47,7 @@ class RobotCommandHandler:
         publisher: Any = None,
         cmd_subscriber: Any = None,
         sender: Any = None,
+        live_user_roster: LiveUserRoster | None = None,
     ):
         """Initialize robot command handler.
 
@@ -44,6 +60,7 @@ class RobotCommandHandler:
             publisher: EventPublisher for stats
             cmd_subscriber: CommandSubscriber for stats
             sender: CytubeEventSender for sending messages
+            live_user_roster: Fresh, connection-scoped CyTube roster
         """
         self.nats = nats_client
         self.logger = logger
@@ -53,6 +70,7 @@ class RobotCommandHandler:
         self.publisher = publisher
         self.cmd_subscriber = cmd_subscriber
         self.sender = sender
+        self.live_user_roster = live_user_roster
 
         self._subscription: Subscription | None = None
         self._commands_processed = 0
@@ -60,7 +78,7 @@ class RobotCommandHandler:
     async def start(self) -> None:
         """Subscribe to command subject."""
         # New style subject: kryten.robot.command
-        subject = "kryten.robot.command"
+        subject = ROBOT_CONSOLE_COMMAND_SUBJECT
         self._subscription = await self.nats.subscribe_request_reply(subject, self._handle_command)
         self.logger.info(f"Robot command handler subscribed to {subject}")
 
@@ -112,7 +130,7 @@ class RobotCommandHandler:
 
             # Await the response event
             msg = await sub.next_msg(timeout=timeout)
-            return json.loads(msg.data.decode())
+            return cast(dict[str, Any], json.loads(msg.data.decode()))
         except TimeoutError:
             raise TimeoutError(
                 f"CyTube did not respond with '{event_name}' within {timeout}s"
@@ -142,6 +160,10 @@ class RobotCommandHandler:
                         "error": "Missing 'command' field",
                     },
                 )
+                return
+
+            if command in ("console.live_user", "console.send_pm"):
+                await self._handle_console_command(msg, request)
                 return
 
             # Log every received command at INFO so it's visible in production logs.
@@ -230,6 +252,8 @@ class RobotCommandHandler:
                 "update_emote": self._handle_update_emote,
                 "removeEmote": self._handle_remove_emote,
                 "remove_emote": self._handle_remove_emote,
+                "setEmotes": self._handle_set_emotes,
+                "set_emotes": self._handle_set_emotes,
                 "addFilter": self._handle_add_filter,
                 "add_filter": self._handle_add_filter,
                 "updateFilter": self._handle_update_filter,
@@ -376,6 +400,109 @@ class RobotCommandHandler:
                 pass
 
         raise RuntimeError("Not connected or sender not available")
+
+    async def _handle_console_command(self, msg: Msg, request: dict[str, Any]) -> None:
+        """Handle a strictly scoped Console command without disclosing payloads."""
+
+        domain = request.get("domain")
+        channel = request.get("channel")
+        if not isinstance(domain, str) or not isinstance(channel, str):
+            self.logger.warning("Rejected Console command with an invalid scope")
+            return
+
+        configured_domain, configured_channel = self._console_scope()
+        if domain != configured_domain or channel != configured_channel:
+            self.logger.debug("Ignored Console command for a different channel")
+            return
+
+        command = request.get("command")
+        try:
+            if command == "console.live_user":
+                parsed_live = ConsoleLiveUserRequest.model_validate(request)
+                live_response = ConsoleLiveUserReply(
+                    service="robot",
+                    command="console.live_user",
+                    success=True,
+                    domain=parsed_live.domain,
+                    channel=parsed_live.channel,
+                    data=self._live_user_result(parsed_live.username),
+                )
+                await self._send_response(msg.reply, live_response.model_dump())
+                return
+
+            if command == "console.send_pm":
+                parsed_pm = ConsoleSendPmRequest.model_validate(request)
+                dispatch_result = await self._console_pm_result(
+                    parsed_pm.username, parsed_pm.message
+                )
+                pm_response = ConsoleSendPmReply(
+                    service="robot",
+                    command="console.send_pm",
+                    success=True,
+                    domain=parsed_pm.domain,
+                    channel=parsed_pm.channel,
+                    data=dispatch_result,
+                )
+                await self._send_response(msg.reply, pm_response.model_dump())
+                return
+        except ValidationError:
+            self.logger.warning("Rejected malformed scoped Console command")
+
+        if command in ("console.live_user", "console.send_pm"):
+            error = ConsoleRobotErrorReply(
+                service="robot",
+                command=command,
+                success=False,
+                domain=domain,
+                channel=channel,
+                error="Invalid Console command",
+            )
+            await self._send_response(msg.reply, error.model_dump())
+
+    def _console_scope(self) -> tuple[str | None, str | None]:
+        """Return this Robot's exact configured CyTube identity."""
+
+        if not self.config:
+            return None, None
+        return self.config.cytube.domain, self.config.cytube.channel
+
+    def _live_user_result(
+        self, username: str
+    ) -> ConsoleLiveUserOnline | ConsoleLiveUserOffline | ConsoleLiveUserUnavailable:
+        """Return an authorization-safe result from the fresh live roster."""
+
+        if (
+            not self.connector
+            or not self.connector.is_connected
+            or not self.live_user_roster
+            or not self.live_user_roster.ready
+        ):
+            return ConsoleLiveUserUnavailable(status="unavailable")
+
+        user = self.live_user_roster.lookup(username)
+        if user is None:
+            return ConsoleLiveUserOffline(status="offline")
+        return ConsoleLiveUserOnline(status="online", username=user.username, rank=user.rank)
+
+    async def _console_pm_result(
+        self, username: str, message: str
+    ) -> ConsolePmSent | ConsoleLiveUserUnavailable:
+        """Confirm only successful completion of the CyTube socket emit."""
+
+        if not self.connector or not self.connector.is_connected or not self.sender:
+            return ConsoleLiveUserUnavailable(status="unavailable")
+
+        try:
+            dispatched = await self.sender.send_pm(username, message)
+        except Exception:
+            # The message can be an OTP; never include exception/payload data in
+            # diagnostics for this path.
+            self.logger.error("Failed to dispatch scoped CyTube private message")
+            return ConsoleLiveUserUnavailable(status="unavailable")
+
+        if dispatched is True:
+            return ConsolePmSent(status="sent")
+        return ConsoleLiveUserUnavailable(status="unavailable")
 
     async def _handle_mute(self, args: dict[str, Any]) -> dict[str, Any]:
         """Handle mute command."""
@@ -743,6 +870,20 @@ class RobotCommandHandler:
         if success:
             return {"success": True}
         return {"success": False, "error": "Failed to remove emote"}
+
+    async def _handle_set_emotes(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Handle bulk set-emotes command (replaces the whole list in one shot)."""
+        if not self.sender:
+            raise RuntimeError("CytubeEventSender not available")
+
+        emotes = args.get("emotes")
+        if not emotes:
+            raise ValueError("Missing emotes")
+
+        success = await self.sender.set_emotes(emotes)
+        if success:
+            return {"success": True, "count": len(emotes)}
+        return {"success": False, "error": "Failed to set emotes"}
 
     async def _handle_add_filter(self, args: dict[str, Any]) -> dict[str, Any]:
         """Handle add filter command."""

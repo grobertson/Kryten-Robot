@@ -71,7 +71,9 @@ class StateManager:
         self._playlist: list[dict[str, Any]] = []
         self._users: dict[str, dict[str, Any]] = {}  # username -> user data
         self._current_media: dict[str, Any] | None = None  # Currently playing media
-        self._current_uid: Any = None  # UID of currently playing playlist item (setCurrent)
+        self._current_uid: Any = (
+            None  # UID of currently playing playlist item (setCurrent)
+        )
 
         # Admin state tracking
         self._motd: str = ""
@@ -244,7 +246,9 @@ class StateManager:
 
             # Playlist bucket
             try:
-                self._kv_playlist = await js.key_value(bucket=f"{bucket_prefix}_playlist")
+                self._kv_playlist = await js.key_value(
+                    bucket=f"{bucket_prefix}_playlist"
+                )
                 self._logger.debug("Bound to existing playlist KV bucket")
             except Exception:
                 self._kv_playlist = await js.create_key_value(
@@ -258,7 +262,9 @@ class StateManager:
 
             # Userlist bucket
             try:
-                self._kv_userlist = await js.key_value(bucket=f"{bucket_prefix}_userlist")
+                self._kv_userlist = await js.key_value(
+                    bucket=f"{bucket_prefix}_userlist"
+                )
                 self._logger.debug("Bound to existing userlist KV bucket")
             except Exception:
                 self._kv_userlist = await js.create_key_value(
@@ -430,7 +436,9 @@ class StateManager:
         except Exception as e:
             self._logger.error(f"Failed to set playlist: {e}", exc_info=True)
 
-    async def add_playlist_item(self, item: dict[str, Any], after: str | None = None) -> None:
+    async def add_playlist_item(
+        self, item: dict[str, Any], after: str | None = None
+    ) -> None:
         """Add item to playlist.
 
         Called when 'queue' event received.
@@ -488,7 +496,9 @@ class StateManager:
 
         try:
             uid_str = str(uid)
-            self._playlist = [item for item in self._playlist if str(item.get("uid")) != uid_str]
+            self._playlist = [
+                item for item in self._playlist if str(item.get("uid")) != uid_str
+            ]
 
             # Update KV store
             playlist_json = json.dumps(self._playlist).encode()
@@ -597,7 +607,9 @@ class StateManager:
             >>> await manager.update_current_media(media)
         """
         if not self._running or self._kv_playlist is None:
-            self._logger.warning("Cannot update current media: state manager not running")
+            self._logger.warning(
+                "Cannot update current media: state manager not running"
+            )
             return
 
         try:
@@ -618,7 +630,9 @@ class StateManager:
             media_json = json.dumps(media).encode()
             await self._kv_playlist.put("current", media_json)
 
-            title = (media.get("title", "Unknown") if isinstance(media, dict) else "Unknown")[:60]
+            title = (
+                media.get("title", "Unknown") if isinstance(media, dict) else "Unknown"
+            )[:60]
             self._logger.info(f"Updated current media: {title}")
 
         except Exception as e:
@@ -643,7 +657,10 @@ class StateManager:
             return
 
         # If we already have current media, ensure its uid stays in sync.
-        if isinstance(self._current_media, dict) and self._current_media.get("uid") != uid:
+        if (
+            isinstance(self._current_media, dict)
+            and self._current_media.get("uid") != uid
+        ):
             try:
                 self._current_media["uid"] = uid
                 media_json = json.dumps(self._current_media).encode()
@@ -706,7 +723,9 @@ class StateManager:
             return
 
         try:
-            self._users = {str(user.get("name")): user for user in users if user.get("name")}
+            self._users = {
+                str(user.get("name")): user for user in users if user.get("name")
+            }
 
             # Store as JSON
             userlist_json = json.dumps(list(self._users.values())).encode()

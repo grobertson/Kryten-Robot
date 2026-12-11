@@ -172,7 +172,10 @@ async def test_system_shutdown_dry_run(nc: NATS):
         return True
 
     response = await send_command(
-        nc, "system.shutdown", delay_seconds=60, reason="Test shutdown from Phase 3 test script"
+        nc,
+        "system.shutdown",
+        delay_seconds=60,
+        reason="Test shutdown from Phase 3 test script",
     )
 
     if not response.get("success"):

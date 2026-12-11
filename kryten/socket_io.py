@@ -504,7 +504,10 @@ class SocketIO:
 
         # Encode Socket.IO frame: "42" + JSON array
         frame = "42" + json.dumps([event, data])
-        self.logger.debug("emit: %s", frame)
+        if event == "pm":
+            self.logger.debug("emit: private message frame (payload redacted)")
+        else:
+            self.logger.debug("emit: %s", frame)
 
         release = False
         response: SocketIOResponse | None = None

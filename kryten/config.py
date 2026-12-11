@@ -485,7 +485,9 @@ def load_config(path: Path | str) -> KrytenConfig:
         if isinstance(logging_data, dict):
             logging_config = LoggingConfig(
                 base_path=logging_data.get("base_path", "./logs"),
-                admin_operations=logging_data.get("admin_operations", "admin-operations.log"),
+                admin_operations=logging_data.get(
+                    "admin_operations", "admin-operations.log"
+                ),
                 playlist_operations=logging_data.get(
                     "playlist_operations", "playlist-operations.log"
                 ),

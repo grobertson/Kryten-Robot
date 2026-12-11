@@ -64,7 +64,9 @@ async def test_state_query():
             if state.get("userlist"):
                 print("\nSample users (first 5):")
                 for user in state["userlist"][:5]:
-                    print(f"  {user.get('name', 'unknown')} (rank: {user.get('rank', 0)})")
+                    print(
+                        f"  {user.get('name', 'unknown')} (rank: {user.get('rank', 0)})"
+                    )
 
         else:
             print(f"\n❌ Error: {data.get('error', 'Unknown error')}")

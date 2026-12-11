@@ -118,8 +118,12 @@ class HealthStatus:
 
         # Component states
         components = {
-            "cytube_connector": "connected" if self.connector.is_connected else "disconnected",
-            "nats_client": "connected" if self.nats_client.is_connected else "disconnected",
+            "cytube_connector": (
+                "connected" if self.connector.is_connected else "disconnected"
+            ),
+            "nats_client": (
+                "connected" if self.nats_client.is_connected else "disconnected"
+            ),
             "event_publisher": "running" if self.publisher.is_running else "stopped",
         }
 
@@ -191,7 +195,9 @@ class HealthStatus:
         published = pub_stats.get("messages_published", 0)
         errors = pub_stats.get("errors", 0)
 
-        metrics.append("# HELP kryten_messages_published_total Total messages published")
+        metrics.append(
+            "# HELP kryten_messages_published_total Total messages published"
+        )
         metrics.append("# TYPE kryten_messages_published_total counter")
         metrics.append(f"kryten_messages_published_total {published} {timestamp}")
 
@@ -205,7 +211,9 @@ class HealthStatus:
             processed = cmd_stats.get("commands_processed", 0)
             failed = cmd_stats.get("commands_failed", 0)
 
-            metrics.append("# HELP kryten_commands_processed_total Total commands processed")
+            metrics.append(
+                "# HELP kryten_commands_processed_total Total commands processed"
+            )
             metrics.append("# TYPE kryten_commands_processed_total counter")
             metrics.append(f"kryten_commands_processed_total {processed} {timestamp}")
 
@@ -292,7 +300,10 @@ class HealthRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.end_headers()
 
-        error_dict = {"error": "Not Found", "message": "Available endpoints: /health, /metrics"}
+        error_dict = {
+            "error": "Not Found",
+            "message": "Available endpoints: /health, /metrics",
+        }
         self.wfile.write(json.dumps(error_dict).encode("utf-8"))
 
 
@@ -348,7 +359,9 @@ class HealthMonitor:
         self.host = host
         self.port = port
 
-        self._health_status = HealthStatus(connector, nats_client, publisher, command_subscriber)
+        self._health_status = HealthStatus(
+            connector, nats_client, publisher, command_subscriber
+        )
         self._server: KrytenHealthServer | None = None
         self._server_thread: Thread | None = None
         self._running = False
@@ -370,7 +383,9 @@ class HealthMonitor:
 
         try:
             # Create HTTP server
-            self._server = KrytenHealthServer((self.host, self.port), HealthRequestHandler)
+            self._server = KrytenHealthServer(
+                (self.host, self.port), HealthRequestHandler
+            )
             self._server.health_status = self._health_status
             self._server.logger = self.logger
 
@@ -381,7 +396,9 @@ class HealthMonitor:
             self._server_thread.start()
 
             self._running = True
-            self.logger.info("Health monitor started", extra={"host": self.host, "port": self.port})
+            self.logger.info(
+                "Health monitor started", extra={"host": self.host, "port": self.port}
+            )
 
         except Exception as e:
             self.logger.error(f"Failed to start health monitor: {e}", exc_info=True)

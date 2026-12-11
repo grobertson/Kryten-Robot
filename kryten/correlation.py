@@ -41,7 +41,9 @@ import uuid
 from contextvars import ContextVar, Token
 
 # Context-local storage for correlation ID (thread-safe, async-aware)
-_correlation_context: ContextVar[str | None] = ContextVar("correlation_id", default=None)
+_correlation_context: ContextVar[str | None] = ContextVar(
+    "correlation_id", default=None
+)
 
 
 def generate_correlation_id() -> str:

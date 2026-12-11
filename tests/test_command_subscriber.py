@@ -50,7 +50,9 @@ def mock_logger():
 @pytest.fixture
 def subscriber(mock_sender, mock_nats, mock_logger):
     """Create a CommandSubscriber with mocked dependencies."""
-    return CommandSubscriber(mock_sender, mock_nats, mock_logger, "testdomain", "testchannel")
+    return CommandSubscriber(
+        mock_sender, mock_nats, mock_logger, "testdomain", "testchannel"
+    )
 
 
 class TestInitialization:
@@ -58,7 +60,9 @@ class TestInitialization:
 
     def test_init(self, mock_sender, mock_nats, mock_logger):
         """Test basic initialization."""
-        sub = CommandSubscriber(mock_sender, mock_nats, mock_logger, "mydomain", "mychannel")
+        sub = CommandSubscriber(
+            mock_sender, mock_nats, mock_logger, "mydomain", "mychannel"
+        )
 
         assert sub._sender == mock_sender
         assert sub._nats == mock_nats
@@ -144,9 +148,13 @@ class TestCommandRouting:
         }
         data = json.dumps(command).encode()
 
-        await subscriber._handle_command("kryten.commands.cytube.testchannel.queue", data)
+        await subscriber._handle_command(
+            "kryten.commands.cytube.testchannel.queue", data
+        )
 
-        mock_sender.add_video.assert_called_once_with(url="yt:test123", position="next", temp=True)
+        mock_sender.add_video.assert_called_once_with(
+            url="yt:test123", position="next", temp=True
+        )
 
     @pytest.mark.asyncio
     async def test_route_delete_video_command(self, subscriber, mock_sender):
@@ -241,22 +249,32 @@ class TestCommandRouting:
     @pytest.mark.asyncio
     async def test_route_kick_command(self, subscriber, mock_sender):
         """Test routing a kick command."""
-        command = {"action": "kick", "data": {"username": "baduser", "reason": "Spamming"}}
+        command = {
+            "action": "kick",
+            "data": {"username": "baduser", "reason": "Spamming"},
+        }
         data = json.dumps(command).encode()
 
         await subscriber._handle_command("cytube.commands.testchannel.kick", data)
 
-        mock_sender.kick_user.assert_called_once_with(username="baduser", reason="Spamming")
+        mock_sender.kick_user.assert_called_once_with(
+            username="baduser", reason="Spamming"
+        )
 
     @pytest.mark.asyncio
     async def test_route_ban_command(self, subscriber, mock_sender):
         """Test routing a ban command."""
-        command = {"action": "ban", "data": {"username": "troll", "reason": "Harassment"}}
+        command = {
+            "action": "ban",
+            "data": {"username": "troll", "reason": "Harassment"},
+        }
         data = json.dumps(command).encode()
 
         await subscriber._handle_command("cytube.commands.testchannel.ban", data)
 
-        mock_sender.ban_user.assert_called_once_with(username="troll", reason="Harassment")
+        mock_sender.ban_user.assert_called_once_with(
+            username="troll", reason="Harassment"
+        )
 
     @pytest.mark.asyncio
     async def test_route_voteskip_command(self, subscriber, mock_sender):
@@ -282,7 +300,9 @@ class TestErrorHandling:
         mock_logger.error.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_missing_action_logs_warning(self, subscriber, mock_logger, mock_sender):
+    async def test_missing_action_logs_warning(
+        self, subscriber, mock_logger, mock_sender
+    ):
         """Test handling command without action field."""
         command = {"data": {"message": "Hello"}}
         data = json.dumps(command).encode()
@@ -305,7 +325,9 @@ class TestErrorHandling:
         assert mock_logger.warning.call_count >= 1
 
     @pytest.mark.asyncio
-    async def test_sender_exception_logs_error(self, subscriber, mock_sender, mock_logger):
+    async def test_sender_exception_logs_error(
+        self, subscriber, mock_sender, mock_logger
+    ):
         """Test handling exception from sender."""
         mock_sender.send_chat.side_effect = Exception("Socket error")
         command = {"action": "chat", "data": {"message": "Test"}}

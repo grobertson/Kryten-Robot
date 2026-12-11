@@ -276,7 +276,9 @@ class ServiceRegistry:
             # Extract service information
             version = data.get("version", "unknown")
             hostname = data.get("hostname", "unknown")
-            timestamp = datetime.fromisoformat(data.get("timestamp", datetime.now(UTC).isoformat()))
+            timestamp = datetime.fromisoformat(
+                data.get("timestamp", datetime.now(UTC).isoformat())
+            )
 
             # Extract endpoint information from metadata
             metadata = data.get("metadata", {})
@@ -310,7 +312,9 @@ class ServiceRegistry:
                     self._services[service_name] = service_info
 
                     # Enhanced logging for new service
-                    log_parts = [f"Service registered: {service_name} v{version} on {hostname}"]
+                    log_parts = [
+                        f"Service registered: {service_name} v{version} on {hostname}"
+                    ]
                     if health_port:
                         log_parts.append(f"health=:{health_port}{health_path}")
                     if metrics_port:
@@ -322,7 +326,9 @@ class ServiceRegistry:
                         try:
                             self._on_service_registered(service_info)
                         except Exception as e:
-                            self._logger.error(f"Error in service registered callback: {e}")
+                            self._logger.error(
+                                f"Error in service registered callback: {e}"
+                            )
                 else:
                     # Service restarted
                     service_info = self._services[service_name]
@@ -337,7 +343,9 @@ class ServiceRegistry:
                     service_info.metadata = data
 
                     # Enhanced logging for restarted service
-                    log_parts = [f"Service restarted: {service_name} v{version} on {hostname}"]
+                    log_parts = [
+                        f"Service restarted: {service_name} v{version} on {hostname}"
+                    ]
                     if health_port:
                         log_parts.append(f"health=:{health_port}{health_path}")
                     if metrics_port:
@@ -358,7 +366,9 @@ class ServiceRegistry:
             if not service_name:
                 return
 
-            timestamp = datetime.fromisoformat(data.get("timestamp", datetime.now(UTC).isoformat()))
+            timestamp = datetime.fromisoformat(
+                data.get("timestamp", datetime.now(UTC).isoformat())
+            )
 
             async with self._lock:
                 if service_name in self._services:
@@ -367,7 +377,8 @@ class ServiceRegistry:
                     service_info.heartbeat_count += 1
 
                     self._logger.debug(
-                        f"Heartbeat from {service_name} " f"(count: {service_info.heartbeat_count})"
+                        f"Heartbeat from {service_name} "
+                        f"(count: {service_info.heartbeat_count})"
                     )
 
                     # Trigger callback

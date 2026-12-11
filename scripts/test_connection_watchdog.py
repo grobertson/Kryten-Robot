@@ -80,7 +80,9 @@ async def test_watchdog_disabled():
         timeout_triggered = True
 
     # Create disabled watchdog
-    watchdog = ConnectionWatchdog(timeout=1.0, on_timeout=on_timeout, logger=logger, enabled=False)
+    watchdog = ConnectionWatchdog(
+        timeout=1.0, on_timeout=on_timeout, logger=logger, enabled=False
+    )
 
     await watchdog.start()
     logger.info(f"Disabled watchdog started: {watchdog.stats}")
@@ -120,7 +122,9 @@ async def test_watchdog_continuous_feeding():
         watchdog.pet()
         await asyncio.sleep(1)
         if i % 2 == 0:
-            logger.info(f"  t={i+1}: {watchdog.time_since_last_event():.2f}s since last event")
+            logger.info(
+                f"  t={i+1}: {watchdog.time_since_last_event():.2f}s since last event"
+            )
 
     logger.info(f"Final status: {watchdog.stats}")
     assert not timeout_triggered, "Should not timeout with continuous feeding"

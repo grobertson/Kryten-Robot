@@ -19,7 +19,9 @@ except PackageNotFoundError:
         from pathlib import Path as _Path
 
         _pyproject = _Path(__file__).parent.parent / "pyproject.toml"
-        _match = _re.search(r'^version\s*=\s*"([^"]+)"', _pyproject.read_text(), _re.MULTILINE)
+        _match = _re.search(
+            r'^version\s*=\s*"([^"]+)"', _pyproject.read_text(), _re.MULTILINE
+        )
         __version__ = _match.group(1) if _match else "0.0.0"
         del _re, _Path, _pyproject, _match
     except Exception:

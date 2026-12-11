@@ -78,10 +78,13 @@ class SystemCommandHandler:
                 await handler(username)
             except Exception as e:
                 self._logger.error(
-                    f"Error handling system:{command} for {username}: {e}", exc_info=True
+                    f"Error handling system:{command} for {username}: {e}",
+                    exc_info=True,
                 )
         else:
-            self._logger.debug(f"Unknown system: command '{command}' from {username} — dropped")
+            self._logger.debug(
+                f"Unknown system: command '{command}' from {username} — dropped"
+            )
 
     # ------------------------------------------------------------------
     # Command handlers

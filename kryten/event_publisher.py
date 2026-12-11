@@ -260,7 +260,10 @@ class EventPublisher:
                     # Throttle logging for noisy events like mediaUpdate
                     if event_name == "mediaUpdate":
                         self._media_update_count += 1
-                        if self._media_update_count % self._media_update_log_interval == 1:
+                        if (
+                            self._media_update_count % self._media_update_log_interval
+                            == 1
+                        ):
                             self.logger.info(
                                 f"Received event: {event_name} (#{self._media_update_count}, logging every {self._media_update_log_interval})",
                                 extra={
@@ -373,7 +376,11 @@ class EventPublisher:
                 # Log success (throttled for noisy events like mediaUpdate)
                 if event.event_name == "mediaUpdate":
                     self._media_update_publish_count += 1
-                    if self._media_update_publish_count % self._media_update_log_interval == 1:
+                    if (
+                        self._media_update_publish_count
+                        % self._media_update_log_interval
+                        == 1
+                    ):
                         self.logger.info(
                             f"Published event '{event.event_name}' to NATS subject: {subject} (#{self._media_update_publish_count}, logging every {self._media_update_log_interval})",
                             extra={

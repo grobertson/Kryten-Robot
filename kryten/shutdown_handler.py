@@ -226,7 +226,9 @@ class ShutdownHandler:
             phase_start = time.time()
 
             try:
-                await asyncio.wait_for(self._publisher.stop(), timeout=self._component_timeout)
+                await asyncio.wait_for(
+                    self._publisher.stop(), timeout=self._component_timeout
+                )
                 self._logger.info("Event publisher stopped cleanly")
             except TimeoutError:
                 error = f"Publisher stop timeout ({self._component_timeout}s)"
@@ -342,7 +344,9 @@ class ShutdownHandler:
         root_logger = logging.getLogger()
         errors = []
 
-        for handler in root_logger.handlers[:]:  # Copy list to avoid modification during iteration
+        for handler in root_logger.handlers[
+            :
+        ]:  # Copy list to avoid modification during iteration
             try:
                 handler.flush()
                 # Note: We don't close handlers here because they might be used

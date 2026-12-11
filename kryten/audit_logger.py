@@ -49,7 +49,9 @@ class AuditLogger:
 
         # Create specialized loggers
         self.admin_logger = self._create_logger("admin", filenames["admin_operations"])
-        self.playlist_logger = self._create_logger("playlist", filenames["playlist_operations"])
+        self.playlist_logger = self._create_logger(
+            "playlist", filenames["playlist_operations"]
+        )
         self.chat_logger = self._create_logger("chat", filenames["chat_messages"])
         self.command_logger = self._create_logger("command", filenames["command_audit"])
 
@@ -84,7 +86,9 @@ class AuditLogger:
         handler.setLevel(logging.INFO)
 
         # Simple format: timestamp + message
-        formatter = logging.Formatter("%(asctime)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+        formatter = logging.Formatter(
+            "%(asctime)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+        )
         handler.setFormatter(formatter)
 
         logger.addHandler(handler)
@@ -216,7 +220,9 @@ class AuditLogger:
             parts.append(f"user={username}")
         if arguments:
             # Sanitize sensitive data
-            safe_args = {k: "***" if "password" in k.lower() else v for k, v in arguments.items()}
+            safe_args = {
+                k: "***" if "password" in k.lower() else v for k, v in arguments.items()
+            }
             args_str = " ".join(f"{k}={v}" for k, v in safe_args.items())
             parts.append(f"args=({args_str})")
 

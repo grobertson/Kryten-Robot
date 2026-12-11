@@ -55,7 +55,9 @@ async def test():
 
             # Parse shutdown time
             try:
-                shutdown_dt = datetime.fromisoformat(result["shutdown_time"].replace("Z", "+00:00"))
+                shutdown_dt = datetime.fromisoformat(
+                    result["shutdown_time"].replace("Z", "+00:00")
+                )
                 print(f"   Expected shutdown: {shutdown_dt.strftime('%H:%M:%S')}")
             except Exception:
                 pass

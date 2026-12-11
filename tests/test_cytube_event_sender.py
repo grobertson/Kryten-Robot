@@ -39,7 +39,9 @@ class TestChatMethods:
         result = await sender.send_chat("Hello, world!")
 
         assert result is True
-        mock_connector._socket.emit.assert_called_once_with("chatMsg", {"msg": "Hello, world!"})
+        mock_connector._socket.emit.assert_called_once_with(
+            "chatMsg", {"msg": "Hello, world!"}
+        )
 
     @pytest.mark.asyncio
     async def test_send_chat_when_disconnected(self, sender, mock_connector):
@@ -82,7 +84,8 @@ class TestPlaylistMethods:
 
         assert result is True
         mock_connector._socket.emit.assert_called_once_with(
-            "queue", {"id": "https://youtube.com/watch?v=test", "pos": "end", "temp": False}
+            "queue",
+            {"id": "https://youtube.com/watch?v=test", "pos": "end", "temp": False},
         )
 
     @pytest.mark.asyncio
@@ -215,7 +218,9 @@ class TestModerationMethods:
         result = await sender.kick_user("baduser")
 
         assert result is True
-        mock_connector._socket.emit.assert_called_once_with("chatMsg", {"msg": "/kick baduser"})
+        mock_connector._socket.emit.assert_called_once_with(
+            "chatMsg", {"msg": "/kick baduser"}
+        )
 
     @pytest.mark.asyncio
     async def test_ban_user_with_reason(self, sender, mock_connector):
@@ -233,7 +238,9 @@ class TestModerationMethods:
         result = await sender.ban_user("troll")
 
         assert result is True
-        mock_connector._socket.emit.assert_called_once_with("chatMsg", {"msg": "/ban troll"})
+        mock_connector._socket.emit.assert_called_once_with(
+            "chatMsg", {"msg": "/ban troll"}
+        )
 
     @pytest.mark.asyncio
     async def test_unban_sends_id_and_name(self, sender, mock_connector):
@@ -241,7 +248,9 @@ class TestModerationMethods:
         result = await sender.unban(42, "troll")
 
         assert result is True
-        mock_connector._socket.emit.assert_called_once_with("unban", {"id": 42, "name": "troll"})
+        mock_connector._socket.emit.assert_called_once_with(
+            "unban", {"id": 42, "name": "troll"}
+        )
 
     @pytest.mark.asyncio
     async def test_voteskip(self, sender, mock_connector):
@@ -256,7 +265,9 @@ class TestErrorHandling:
     """Tests for error handling scenarios."""
 
     @pytest.mark.asyncio
-    async def test_send_when_socket_raises_exception(self, sender, mock_connector, mock_logger):
+    async def test_send_when_socket_raises_exception(
+        self, sender, mock_connector, mock_logger
+    ):
         """Test handling socket.emit exceptions."""
         mock_connector._socket.emit.side_effect = Exception("Socket error")
 
