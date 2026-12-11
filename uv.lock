@@ -397,7 +397,7 @@ wheels = [
 
 [[package]]
 name = "kryten-robot"
-version = "1.12.6"
+version = "1.12.6+pilot.checkout"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },

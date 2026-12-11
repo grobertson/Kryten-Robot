@@ -233,3 +233,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Configuration**: Standardized config file naming with service prefix
   - Config files now use pattern: `{service}-config.json`
   - Example: `kryten-robot-config.json`
+
+## [1.12.6+pilot.checkout] - 2026-12-11
+
+- Package the committed fresh roster and scoped live-user command support for the production checkout bridge.
